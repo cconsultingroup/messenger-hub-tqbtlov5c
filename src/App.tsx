@@ -7,8 +7,8 @@ type User = { email?: string; id: string }
 export default function App() {
   const [ready, setReady] = useState(false)
   const [user, setUser] = useState<User | null>(auth.current())
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [email, setEmail] = useState('marketing@cconsultingroup.com.br')
+  const [password, setPassword] = useState('12345678')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -35,7 +35,8 @@ export default function App() {
   function logout() {
     auth.logout()
     setUser(null)
-    setEmail('')
+    setEmail('marketing@cconsultingroup.com.br')
+    setPassword('12345678')
   }
   if (!ready)
     return (
@@ -80,7 +81,7 @@ export default function App() {
               </div>
             )}
             <button className="btn" disabled={loading}>
-              {loading ? 'Aguarde…' : 'Entrar'}
+              {loading ? 'Aguarde…' : 'Acessar'}
             </button>
           </form>
         </div>
