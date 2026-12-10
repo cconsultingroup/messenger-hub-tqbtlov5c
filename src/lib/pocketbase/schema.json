@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T19:29:57.899Z",
+  "generatedAt": "2026-12-10T13:52:05.010Z",
   "collections": [
     {
       "name": "users",
@@ -652,6 +652,154 @@
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_daily_stats_day ON message_daily_stats (day)"]
+    },
+    {
+      "name": "api_keys",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "workspace",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "hub_organizations"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "key_prefix",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "key_hash",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "scopes",
+          "type": "json",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "expires_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "revoked_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "last_used_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_api_keys_hash ON api_keys (key_hash)",
+        "CREATE INDEX idx_api_keys_workspace ON api_keys (workspace, created)"
+      ]
+    },
+    {
+      "name": "mcp_audit_log",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "api_key_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "api_keys"
+        },
+        {
+          "name": "tool_name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "parametros",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resultado",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ip",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "duracao_ms",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_mcp_audit_key ON mcp_audit_log (api_key_id, created)",
+        "CREATE INDEX idx_mcp_audit_tool ON mcp_audit_log (tool_name, created)"
+      ]
     }
   ]
 }
