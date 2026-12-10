@@ -4,8 +4,93 @@
 // sobrescrevia o tema do Messenger e deixava os botões brancos no branco.
 import './main.css'
 import './messenger.css'
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.tsx'
+import { currentUser } from './services/hub'
+import { HubApp } from './components/hub/HubApp.tsx'
+import pb from '@/lib/pocketbase/client'
+import type { HubUser } from '@/lib/hub/types'
+
+function Root() {
+  const [user, setUser] = useState<HubUser | null>(currentUser())
+  const [ready, setReady] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [signingIn, setSigningIn] = useState(false)
+
+  useEffect(() => {
+    pb.collection('users')
+      .authRefresh()
+      .then(() => setUser(currentUser()))
+      .catch(() => pb.authStore.clear())
+      .finally(() => setReady(true))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  if (!ready) {
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <p className="muted">Carregando…</p>
+      </div>
+    )
+  }
+  if (!user) {
+    return (
+      <main className="grid min-h-dvh place-items-center p-8">
+        <form
+          className="card pad w-full max-w-md"
+          onSubmit={(e) => {
+            e.preventDefault()
+            setError('')
+            setSigningIn(true)
+            pb.collection('users')
+              .authWithPassword(email, password)
+              .then(() => setUser(currentUser()))
+              .catch(() => setError('Não foi possível entrar. Confira seu e-mail e sua senha.'))
+              .finally(() => setSigningIn(false))
+          }}
+        >
+          <h1 className="text-2xl font-semibold">Entrar no Messenger Hub</h1>
+          <p className="muted mt-1">Gerencie suas contas de mensageria e acompanhe seus agentes.</p>
+          <div className="form-stack mt-4">
+            <label>
+              E-mail
+              <input
+                type="email"
+                className="w-full rounded-[10px] border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                value={email}
+                autoComplete="email"
+                required
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+            <label>
+              Senha
+              <input
+                type="password"
+                className="w-full rounded-[10px] border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                value={password}
+                autoComplete="current-password"
+                required
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+            {error && (
+              <p role="alert" className="error text-sm">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="btn" disabled={signingIn}>
+              {signingIn ? 'Aguarde…' : 'Entrar'}
+            </button>
+          </div>
+        </form>
+      </main>
+    )
+  }
+  return <HubApp user={user} onLogout={() => pb.authStore.clear()} />
+}
 
 // @skip-protected: Do not remove. Required for React rendering.
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<Root />)

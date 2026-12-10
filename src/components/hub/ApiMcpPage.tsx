@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ApiKeysTab } from './ApiKeysTab'
 import { AuditTab } from './AuditTab'
 import { ConnectTab } from './ConnectTab'
@@ -16,6 +16,10 @@ const TABS: { key: TabKey; label: string }[] = [
 export function ApiMcpPage({ workspaceId }: { workspaceId: string }) {
   const [tab, setTab] = useState<TabKey>('keys')
   const [freshKey, setFreshKey] = useState<CreatedKey | null>(null)
+
+  useEffect(() => {
+    document.title = 'API & MCP | Messenger Hub'
+  }, [])
 
   return (
     <>

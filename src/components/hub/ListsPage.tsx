@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import {
   Dialog,
@@ -21,6 +21,10 @@ const LIST_KIND_LABELS: Record<ListKind, string> = {
 }
 
 export function ListsPage({ data, reload }: { data: HubData; reload: () => void }) {
+  useEffect(() => {
+    document.title = 'Listas | Messenger Hub'
+  }, [])
+
   const [editing, setEditing] = useState<HubList | null>(null)
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')

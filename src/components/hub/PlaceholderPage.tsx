@@ -1,6 +1,11 @@
+import { useEffect } from 'react'
 import { PageHeader } from './common'
 
 export function PlaceholderPage({ title, description }: { title: string; description: string }) {
+  useEffect(() => {
+    document.title = `${title} | Messenger Hub`
+  }, [title])
+
   return (
     <>
       <PageHeader title={title} />

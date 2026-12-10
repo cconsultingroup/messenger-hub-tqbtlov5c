@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import {
   Bar,
   BarChart,
@@ -27,6 +27,10 @@ const tooltipStyle = {
 
 export function DashboardPage({ data }: { data: HubData }) {
   const [days, setDays] = useState<7 | 30>(30)
+
+  useEffect(() => {
+    document.title = 'Dashboard | Messenger Hub'
+  }, [])
 
   const period = useMemo(
     () => [...data.stats].sort((a, b) => a.day.localeCompare(b.day)).slice(-days),

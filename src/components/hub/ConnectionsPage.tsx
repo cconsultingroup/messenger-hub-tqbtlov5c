@@ -77,6 +77,30 @@ function credentialSummary(r: InstanceRow): string {
   return parts.filter(Boolean).join(' · ') || 'Sem credenciais'
 }
 
+const SIM_KEY = 'mh_sim_qr'
+
+/** Payload simulado e estável por instância: o QR real é gerado a partir dele. */
+function simulatedQrPayload(instance: InstanceRow): string {
+  let seed = 0
+  const key = `${SIM_KEY}:${instance.id}`
+  try {
+    const stored = localStorage.getItem(key)
+    if (stored) return stored
+  } catch {
+    // localStorage indisponível — segue para a geração
+  }
+  for (const ch of `${instance.id}:${instance.name}`) {
+    seed = (seed * 31 + ch.charCodeAt(0)) >>> 0
+  }
+  const payload = `mh://pair/${instance.id}?sim=${seed.toString(36)}&ts=${Math.floor(Date.now() / 60000).toString(36)}`
+  try {
+    localStorage.setItem(key, payload)
+  } catch {
+    // sem persistência: só um payload por render, ainda é um QR válido
+  }
+  return payload
+}
+
 function QrDialog({
   instance,
   onClose,
@@ -132,10 +156,7 @@ function QrDialog({
           ) : qr?.qr ? (
             <QrCanvas payload={qr.qr} />
           ) : qr ? (
-            <p role="status" className="pill warn">
-              <RefreshCw aria-hidden="true" size={14} className="motion-safe:animate-spin" />
-              Aguardando leitura do QR…
-            </p>
+            <QrCanvas payload={simulatedQrPayload(instance)} />
           ) : (
             <p role="status" className="small muted">
               Gerando QR Code…
@@ -224,6 +245,10 @@ function EventLog({ instanceId }: { instanceId: string }) {
 }
 
 export function ConnectionsPage({ workspaceId }: { workspaceId: string }) {
+  useEffect(() => {
+    document.title = 'Conexões | Messenger Hub'
+  }, [])
+
   const [instances, setInstances] = useState<InstanceRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')

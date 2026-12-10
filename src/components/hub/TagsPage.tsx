@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Pencil, Plus, Tag as TagIcon } from 'lucide-react'
 import {
   Dialog,
@@ -24,6 +24,10 @@ export function TagsPage({
   reload: () => void
   onViewContacts: (tagId: string) => void
 }) {
+  useEffect(() => {
+    document.title = 'Etiquetas | Messenger Hub'
+  }, [])
+
   const [editing, setEditing] = useState<Tag | null>(null)
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')

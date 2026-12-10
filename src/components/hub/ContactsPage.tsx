@@ -52,6 +52,10 @@ export function ContactsPage({
   reload: () => void
   initialTag: string
 }) {
+  useEffect(() => {
+    document.title = 'Contatos | Messenger Hub'
+  }, [])
+
   const [filter, setFilter] = useState<ContactFilter>({ ...EMPTY_FILTER, tag: initialTag })
   const [dialog, setDialog] = useState<DialogMode>({ kind: 'closed' })
   const [menuFor, setMenuFor] = useState<string | null>(null)
