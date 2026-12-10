@@ -1,4 +1,4 @@
-import { HUB_ACCOUNT_NAME, HUB_TIMEZONE } from '@/lib/hub/config'
+import { HUB_TIMEZONE } from '@/lib/hub/config'
 import type { HubUser } from '@/lib/hub/types'
 import { PageHeader } from './common'
 
@@ -11,7 +11,7 @@ function Item({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function SettingsPage({ user }: { user: HubUser }) {
+export function SettingsPage({ user, workspaceName }: { user: HubUser; workspaceName: string }) {
   return (
     <>
       <PageHeader title="Configurações" description="Dados da conta e do seu perfil." />
@@ -21,7 +21,7 @@ export function SettingsPage({ user }: { user: HubUser }) {
             Conta
           </h2>
           <dl className="grid gap-4 sm:grid-cols-2">
-            <Item label="Nome da conta" value={HUB_ACCOUNT_NAME} />
+            <Item label="Nome da conta" value={workspaceName} />
             <Item label="Fuso horário" value={HUB_TIMEZONE} />
             <Item label="Idioma" value="Português (Brasil)" />
             <Item label="Formato de data" value="dd/mm/aaaa" />

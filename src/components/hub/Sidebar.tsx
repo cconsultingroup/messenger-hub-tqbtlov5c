@@ -1,6 +1,5 @@
 import { LogOut, Moon, Sun } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { HUB_ACCOUNT_NAME } from '@/lib/hub/config'
 import type { HubUser } from '@/lib/hub/types'
 import type { HubTheme } from '@/hooks/use-hub-theme'
 import type { NavItem, PageKey } from './nav'
@@ -9,6 +8,7 @@ interface SidebarProps {
   items: NavItem[]
   page: PageKey
   onNavigate: (key: PageKey) => void
+  workspaceName: string
   user: HubUser
   theme: HubTheme
   onToggleTheme: () => void
@@ -21,6 +21,7 @@ export function Sidebar({
   items,
   page,
   onNavigate,
+  workspaceName,
   user,
   theme,
   onToggleTheme,
@@ -38,7 +39,7 @@ export function Sidebar({
         </span>
         <span className="leading-tight font-semibold">
           Hub de Comunicação
-          <span className="block text-xs font-normal text-[var(--muted)]">{HUB_ACCOUNT_NAME}</span>
+          <span className="block text-xs font-normal text-[var(--muted)]">{workspaceName}</span>
         </span>
       </div>
 

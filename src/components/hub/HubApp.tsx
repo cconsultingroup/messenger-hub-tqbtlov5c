@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useHubData } from '@/hooks/use-hub-data'
+import { HUB_ACCOUNT_NAME } from '@/lib/hub/config'
 import { useHubTheme } from '@/hooks/use-hub-theme'
 import type { HubUser } from '@/lib/hub/types'
 import { NAV_ITEMS, type PageKey } from './nav'
@@ -41,6 +42,7 @@ export function HubApp({ user, onLogout }: { user: HubUser; onLogout: () => void
   const [page, setPage] = useState<PageKey>('dashboard')
   const [tagSeed, setTagSeed] = useState('')
 
+  const workspaceName = data?.workspace.name || HUB_ACCOUNT_NAME
   const isAdmin = user.profile === 'Admin'
   const items = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin)
   const activePage = items.some((i) => i.key === page) ? page : 'dashboard'
@@ -70,7 +72,7 @@ export function HubApp({ user, onLogout }: { user: HubUser; onLogout: () => void
       case 'api':
         return <ApiMcpPage workspaceId={data.workspace.id} />
       case 'settings':
-        return <SettingsPage user={user} />
+        return <SettingsPage user={user} workspaceName={workspaceName} />
       default:
         return <DashboardPage data={data} />
     }
@@ -82,6 +84,7 @@ export function HubApp({ user, onLogout }: { user: HubUser; onLogout: () => void
         items={items}
         page={activePage}
         onNavigate={setPage}
+        workspaceName={workspaceName}
         user={user}
         theme={theme}
         onToggleTheme={toggle}
