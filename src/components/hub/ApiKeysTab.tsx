@@ -169,6 +169,8 @@ export function ApiKeysTab({
   const [showNew, setShowNew] = useState(false)
   const [revoking, setRevoking] = useState<ApiKeyRow | null>(null)
   const [busy, setBusy] = useState(false)
+  /** Chave recém-criada, exibida em texto puro uma única vez. */
+  const [freshKey, setFreshKey] = useState<CreatedKey | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -213,17 +215,25 @@ export function ApiKeysTab({
         </button>
       </div>
 
-      {created && (
+      {freshKey && (
         <div className="note mb-4" role="alert">
           <p className="font-semibold">Chave criada! Copie-a agora:</p>
           <div className="my-2 flex flex-wrap items-center gap-2">
-            <code className="kbd flex-1 whitespace-normal break-all">{created.key}</code>
-            <CopyButton text={created.key} />
+            <code className="kbd flex-1 whitespace-normal break-all">{freshKey.key}</code>
+            <CopyButton text={freshKey.key} />
           </div>
           <p className="error font-semibold">
             ⚠ Esta chave não será mostrada novamente. Se perdê-la, será preciso revogá-la e gerar
             outra.
           </p>
+          <button
+            type="button"
+            className="btn ghost sm mt-2"
+            onClick={() => setFreshKey(null)}
+            aria-label="Dispensar aviso da chave criada"
+          >
+            Já guardei a chave
+          </button>
         </div>
       )}
 
@@ -305,6 +315,7 @@ export function ApiKeysTab({
           onClose={() => setShowNew(false)}
           onCreated={(c) => {
             setShowNew(false)
+            setFreshKey(c)
             onCreated(c)
             load()
           }}

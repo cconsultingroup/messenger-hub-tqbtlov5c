@@ -9,6 +9,7 @@ import type {
   HubData,
   HubList,
   HubUser,
+  HubWorkspace,
   Instance,
   ListKind,
   ListMember,
@@ -20,16 +21,18 @@ export function currentUser(): HubUser | null {
 }
 
 export async function fetchHubData(): Promise<HubData> {
-  const [contacts, tags, contactTags, lists, listMembers, instances, stats] = await Promise.all([
-    pb.collection('contacts').getFullList<Contact>({ sort: 'name' }),
-    pb.collection('tags').getFullList<Tag>({ sort: 'name' }),
-    pb.collection('contact_tags').getFullList<ContactTag>(),
-    pb.collection('lists').getFullList<HubList>({ sort: 'name' }),
-    pb.collection('list_members').getFullList<ListMember>(),
-    pb.collection('instances').getFullList<Instance>({ sort: 'name' }),
-    pb.collection('message_daily_stats').getFullList<DailyStat>({ sort: 'day' }),
-  ])
-  return { contacts, tags, contactTags, lists, listMembers, instances, stats }
+  const [workspace, contacts, tags, contactTags, lists, listMembers, instances, stats] =
+    await Promise.all([
+      pb.collection('hub_organizations').getFirstListItem<HubWorkspace>(''),
+      pb.collection('contacts').getFullList<Contact>({ sort: 'name' }),
+      pb.collection('tags').getFullList<Tag>({ sort: 'name' }),
+      pb.collection('contact_tags').getFullList<ContactTag>(),
+      pb.collection('lists').getFullList<HubList>({ sort: 'name' }),
+      pb.collection('list_members').getFullList<ListMember>(),
+      pb.collection('instances').getFullList<Instance>({ sort: 'name' }),
+      pb.collection('message_daily_stats').getFullList<DailyStat>({ sort: 'day' }),
+    ])
+  return { workspace, contacts, tags, contactTags, lists, listMembers, instances, stats }
 }
 
 function contactPayload(input: ContactInput): Record<string, unknown> {

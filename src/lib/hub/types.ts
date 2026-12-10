@@ -110,7 +110,13 @@ export interface ContactInput {
   custom_fields: Record<string, unknown>
 }
 
+export interface HubWorkspace {
+  id: string
+  name: string
+}
+
 export interface HubData {
+  workspace: HubWorkspace
   contacts: Contact[]
   tags: Tag[]
   contactTags: ContactTag[]
