@@ -9,6 +9,7 @@ import { ContactsPage } from './ContactsPage'
 import { TagsPage } from './TagsPage'
 import { ListsPage } from './ListsPage'
 import { SettingsPage } from './SettingsPage'
+import { ApiMcpPage } from './ApiMcpPage'
 import { PlaceholderPage } from './PlaceholderPage'
 
 const PLACEHOLDERS: Partial<Record<PageKey, { title: string; description: string }>> = {
@@ -31,10 +32,6 @@ const PLACEHOLDERS: Partial<Record<PageKey, { title: string; description: string
   connections: {
     title: 'Conexões',
     description: 'Conexão das instâncias WhatsApp Cloud API (Meta) e Evolution API.',
-  },
-  api: {
-    title: 'API & MCP',
-    description: 'API REST pública, webhooks e agente MCP para integrações externas.',
   },
 }
 
@@ -70,6 +67,8 @@ export function HubApp({ user, onLogout }: { user: HubUser; onLogout: () => void
         return <TagsPage data={data} reload={reload} onViewContacts={viewTagContacts} />
       case 'lists':
         return <ListsPage data={data} reload={reload} />
+      case 'api':
+        return <ApiMcpPage workspaceId={data.workspace.id} />
       case 'settings':
         return <SettingsPage user={user} />
       default:
