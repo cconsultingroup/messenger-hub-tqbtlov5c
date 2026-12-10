@@ -9,6 +9,7 @@ import { createRoot } from 'react-dom/client'
 import { currentUser } from './services/hub'
 import { HubApp } from './components/hub/HubApp.tsx'
 import pb from '@/lib/pocketbase/client'
+import { watchSession } from '@/lib/pocketbase/session'
 import type { HubUser } from '@/lib/hub/types'
 
 function Root() {
@@ -18,6 +19,7 @@ function Root() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [signingIn, setSigningIn] = useState(false)
+  const [sessionExpired, setSessionExpired] = useState(false)
 
   useEffect(() => {
     pb.collection('users')
@@ -27,6 +29,17 @@ function Root() {
       .finally(() => setReady(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Sessão caiu (401/403 do backend ou logout): volta para o login sem
+  // recarregar a página, com aviso de sessão expirada.
+  useEffect(
+    () =>
+      watchSession(() => {
+        setUser(null)
+        setSessionExpired(true)
+      }),
+    [],
+  )
 
   useEffect(() => {
     document.title = user ? 'Inbox · Messenger Hub' : 'Entrar · Messenger Hub'
@@ -50,13 +63,21 @@ function Root() {
             setSigningIn(true)
             pb.collection('users')
               .authWithPassword(email, password)
-              .then(() => setUser(currentUser()))
+              .then(() => {
+                setUser(currentUser())
+                setSessionExpired(false)
+              })
               .catch(() => setError('Não foi possível entrar. Confira seu e-mail e sua senha.'))
               .finally(() => setSigningIn(false))
           }}
         >
           <h1 className="text-2xl font-semibold">Entrar no Messenger Hub</h1>
           <p className="muted mt-1">Gerencie suas contas de mensageria e acompanhe seus agentes.</p>
+          {sessionExpired && (
+            <p role="alert" className="error text-sm">
+              Sua sessão expirou. Entre novamente para continuar.
+            </p>
+          )}
           <div className="form-stack mt-4">
             <label>
               E-mail

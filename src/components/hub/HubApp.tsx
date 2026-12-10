@@ -32,7 +32,7 @@ const PLACEHOLDERS: Partial<Record<PageKey, { title: string; description: string
 
 export function HubApp({ user, onLogout }: { user: HubUser; onLogout: () => void }) {
   const { theme, toggle } = useHubTheme()
-  const { data, error, loading, reload } = useHubData()
+  const { data, error, authError, loading, reload } = useHubData()
   const [page, setPage] = useState<PageKey>('dashboard')
   const [tagSeed, setTagSeed] = useState('')
 
@@ -89,7 +89,7 @@ export function HubApp({ user, onLogout }: { user: HubUser; onLogout: () => void
         onLogout={onLogout}
       />
       <main className="min-w-0 flex-1 p-4 md:p-8">
-        {error && (
+        {error && !authError && (
           <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 text-sm">
             <span className="error">{error}</span>
             <button type="button" className="btn ghost sm" onClick={() => reload()}>
