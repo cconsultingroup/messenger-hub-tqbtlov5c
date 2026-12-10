@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Plus, Power, QrCode, RefreshCw, Send, Signal, Wifi, WifiOff } from 'lucide-react'
 import {
   Dialog,
@@ -27,6 +27,7 @@ import {
 import { DIALOG_CLASS, EmptyState, FormError, PageHeader } from './common'
 import { NewInstanceDialog } from './ConnectionsNewDialog'
 import { TestSendDialog } from './ConnectionsTestSendDialog'
+import { QrCanvas } from './QrCanvas'
 
 const STATUS_META: Record<InstanceStatus, { label: string; cls: string; icon: typeof Wifi }> = {
   connected: { label: 'Conectada', cls: 'pill ok', icon: Wifi },
@@ -74,51 +75,6 @@ function credentialSummary(r: InstanceRow): string {
     r.evolution_key_set && 'API Key',
   ]
   return parts.filter(Boolean).join(' · ') || 'Sem credenciais'
-}
-
-/** QR desenhado em canvas a partir do payload do servidor (simulação/Evolution). */
-function QrCanvas({ payload }: { payload: string }) {
-  const ref = useRef<HTMLCanvasElement | null>(null)
-  useEffect(() => {
-    const canvas = ref.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const size = 216
-    const cells = 33
-    const cell = Math.floor(size / cells)
-    canvas.width = cells * cell
-    canvas.height = cells * cell
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.fillStyle = '#000'
-    // PRNG determinístico a partir do payload — visual de QR (não é um QR legível
-    // quando o payload é simulado; com Evolution real o payload é o conteúdo real).
-    let seed = 0
-    for (let i = 0; i < payload.length; i++) seed = (seed * 31 + payload.charCodeAt(i)) | 0
-    const rand = () => {
-      seed = (seed * 1103515245 + 12345) | 0
-      return ((seed >>> 16) & 0xff) / 0xff
-    }
-    for (let y = 0; y < cells; y++) {
-      for (let x = 0; x < cells; x++) {
-        const finder = (x < 7 && y < 7) || (x >= cells - 7 && y < 7) || (x < 7 && y >= cells - 7)
-        if (finder) continue
-        if (rand() > 0.52) ctx.fillRect(x * cell, y * cell, cell, cell)
-      }
-    }
-    const drawFinder = (fx: number, fy: number) => {
-      ctx.fillRect(fx * cell, fy * cell, 7 * cell, 7 * cell)
-      ctx.fillStyle = '#fff'
-      ctx.fillRect((fx + 1) * cell, (fy + 1) * cell, 5 * cell, 5 * cell)
-      ctx.fillStyle = '#000'
-      ctx.fillRect((fx + 2) * cell, (fy + 2) * cell, 3 * cell, 3 * cell)
-    }
-    drawFinder(0, 0)
-    drawFinder(cells - 7, 0)
-    drawFinder(0, cells - 7)
-  }, [payload])
-  return <canvas ref={ref} aria-label="QR Code de pareamento" className="mx-auto rounded-lg" />
 }
 
 function QrDialog({
