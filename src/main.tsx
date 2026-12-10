@@ -28,6 +28,10 @@ function Root() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  useEffect(() => {
+    document.title = user ? 'Inbox · Messenger Hub' : 'Entrar · Messenger Hub'
+  }, [user])
+
   if (!ready) {
     return (
       <div className="grid min-h-dvh place-items-center">

@@ -12,13 +12,10 @@ import { ListsPage } from './ListsPage'
 import { SettingsPage } from './SettingsPage'
 import { ApiMcpPage } from './ApiMcpPage'
 import { ConnectionsPage } from './ConnectionsPage'
+import { InboxPage } from './InboxPage'
 import { PlaceholderPage } from './PlaceholderPage'
 
 const PLACEHOLDERS: Partial<Record<PageKey, { title: string; description: string }>> = {
-  inbox: {
-    title: 'Inbox',
-    description: 'As conversas do WhatsApp serão atendidas aqui, com responsáveis e etiquetas.',
-  },
   campaigns: {
     title: 'Campanhas',
     description: 'Disparos para listas com modelos aprovados e acompanhamento de entrega.',
@@ -60,6 +57,8 @@ export function HubApp({ user, onLogout }: { user: HubUser; onLogout: () => void
     const placeholder = PLACEHOLDERS[activePage]
     if (placeholder) return <PlaceholderPage {...placeholder} />
     switch (activePage) {
+      case 'inbox':
+        return <InboxPage data={data} user={user} />
       case 'contacts':
         return <ContactsPage data={data} reload={reload} initialTag={tagSeed} />
       case 'tags':
