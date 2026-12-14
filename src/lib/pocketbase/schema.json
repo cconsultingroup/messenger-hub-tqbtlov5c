@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T15:03:13.866Z",
+  "generatedAt": "2026-12-14T15:13:47.405Z",
   "collections": [
     {
       "name": "users",
@@ -55,8 +55,8 @@
       "name": "hub_organizations",
       "type": "base",
       "apiRules": {
-        "list": null,
-        "view": null,
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
         "create": null,
         "update": null,
         "delete": null
