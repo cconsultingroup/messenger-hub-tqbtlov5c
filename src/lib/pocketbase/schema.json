@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T14:26:05.863Z",
+  "generatedAt": "2026-12-14T14:29:13.941Z",
   "collections": [
     {
       "name": "users",
@@ -1098,6 +1098,340 @@
       ],
       "indexes": [
         "CREATE INDEX idx_internal_notes_conversation ON internal_notes (conversation, created)"
+      ]
+    },
+    {
+      "name": "campaigns",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "workspace",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "hub_organizations"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "instance",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "instances"
+        },
+        {
+          "name": "audience_type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["static_list", "dynamic_list", "tag", "saved_filter"]
+        },
+        {
+          "name": "audience_ref",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "message_variations",
+          "type": "json",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "window_start",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "window_end",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "window_days",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["seg", "ter", "qua", "qui", "sex", "sab", "dom"]
+        },
+        {
+          "name": "delay_min_seconds",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "delay_max_seconds",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "daily_limit_per_instance",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "timezone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "rascunho",
+            "agendada",
+            "executando",
+            "pausada",
+            "concluida",
+            "cancelada",
+            "falhou"
+          ]
+        },
+        {
+          "name": "scheduled_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "started_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "finished_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_campaigns_workspace_status ON campaigns (workspace, status)"]
+    },
+    {
+      "name": "campaign_recipients",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "campaign",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "campaigns"
+        },
+        {
+          "name": "contact",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "contacts"
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["pendente", "enviado", "falha", "opt_out"]
+        },
+        {
+          "name": "attempts",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "last_error",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sent_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "delivered_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "read_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_campaign_recipients_pair ON campaign_recipients (campaign, contact)",
+        "CREATE INDEX idx_campaign_recipients_status ON campaign_recipients (campaign, status)"
+      ]
+    },
+    {
+      "name": "campaign_sends",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "campaign",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "campaigns"
+        },
+        {
+          "name": "recipient",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "campaign_recipients"
+        },
+        {
+          "name": "contact",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "contacts"
+        },
+        {
+          "name": "instance",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "instances"
+        },
+        {
+          "name": "variation_used",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "payload",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["sent", "delivered", "read", "failed"]
+        },
+        {
+          "name": "error",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sent_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "delivered_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "read_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_campaign_sends_campaign_created ON campaign_sends (campaign, created)",
+        "CREATE INDEX idx_campaign_sends_instance ON campaign_sends (instance, created)"
       ]
     }
   ]
