@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -19,6 +19,7 @@ import {
   type ApiKeyRow,
   type CreatedKey,
 } from '@/services/mcpKeys'
+import { ApiKeyEditDialog } from './ApiKeyEditDialog'
 import { DIALOG_CLASS, EmptyState, FormError, INPUT_CLASS } from './common'
 
 function StatusPill({ row }: { row: ApiKeyRow }) {
@@ -168,6 +169,7 @@ export function ApiKeysTab({
   const [error, setError] = useState('')
   const [showNew, setShowNew] = useState(false)
   const [revoking, setRevoking] = useState<ApiKeyRow | null>(null)
+  const [editing, setEditing] = useState<ApiKeyRow | null>(null)
   const [busy, setBusy] = useState(false)
   /** Chave recém-criada, exibida em texto puro uma única vez. */
   const [freshKey, setFreshKey] = useState<CreatedKey | null>(null)
@@ -292,13 +294,22 @@ export function ApiKeysTab({
                       {revoked ? (
                         <span className="faint small">—</span>
                       ) : (
-                        <button
-                          type="button"
-                          className="btn ghost sm error"
-                          onClick={() => setRevoking(k)}
-                        >
-                          Revogar
-                        </button>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            className="btn ghost sm"
+                            onClick={() => setEditing(k)}
+                          >
+                            <Pencil size={14} aria-hidden="true" /> Editar
+                          </button>
+                          <button
+                            type="button"
+                            className="btn ghost sm error"
+                            onClick={() => setRevoking(k)}
+                          >
+                            Revogar
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -317,6 +328,17 @@ export function ApiKeysTab({
             setShowNew(false)
             setFreshKey(c)
             onCreated(c)
+            load()
+          }}
+        />
+      )}
+
+      {editing && (
+        <ApiKeyEditDialog
+          row={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
             load()
           }}
         />

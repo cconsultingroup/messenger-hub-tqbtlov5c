@@ -59,6 +59,16 @@ export function createApiKey(input: {
   return pb.send('/backend/v1/hub/api-keys', { method: 'POST', body: input }) as Promise<CreatedKey>
 }
 
+export function updateApiKey(
+  id: string,
+  input: { name: string; scopes: string[]; expires_at: string },
+): Promise<{ ok: boolean }> {
+  return pb.send(`/backend/v1/hub/api-keys/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: input,
+  })
+}
+
 export function revokeApiKey(id: string): Promise<{ ok: boolean }> {
   return pb.send(`/backend/v1/hub/api-keys/${encodeURIComponent(id)}/revoke`, { method: 'POST' })
 }

@@ -106,6 +106,61 @@ routerAdd(
 )
 
 routerAdd(
+  'PATCH',
+  '/backend/v1/hub/api-keys/{id}',
+  (e) => {
+    if (!e.auth || e.auth.collection().name !== 'users')
+      return e.json(403, { error: 'Acesso negado.' })
+    const rec = $app.findRecordById('api_keys', String(e.request.pathValue('id') || ''))
+    const memberships = $app.findRecordsByFilter(
+      'hub_memberships',
+      'organization = {:org} && user = {:uid}',
+      '',
+      1,
+      0,
+      { org: rec.getString('workspace'), uid: e.auth.id },
+    )
+    if (!memberships.length || !['owner', 'admin'].includes(memberships[0].getString('role')))
+      return e.json(403, { error: 'Acesso negado.' })
+    if (rec.getString('revoked_at'))
+      return e.json(400, { error: 'Chave revogada não pode ser editada.' })
+
+    const info = e.requestInfo()
+    const name = String(info.body.name || '').trim()
+    const scopes = Array.isArray(info.body.scopes) ? info.body.scopes.map(String) : []
+    const expiresAt = String(info.body.expires_at || '').trim()
+    if (!name || name.length > 120) return e.json(400, { error: 'Informe um nome para a chave.' })
+    if (!scopes.length) return e.json(400, { error: 'Selecione ao menos um escopo.' })
+    const VALID = [
+      'read:contacts',
+      'read:lists',
+      'read:messages',
+      'read:campaigns',
+      'write:contacts',
+      'write:lists',
+      'write:messages',
+      'write:campaigns',
+      'admin',
+    ]
+    if (scopes.some((s) => !VALID.includes(s)))
+      return e.json(400, { error: 'Escopo inválido informado.' })
+
+    rec.set('name', name)
+    rec.set('scopes', scopes)
+    if (expiresAt) {
+      const parsed = new Date(expiresAt + 'T23:59:59Z')
+      if (isNaN(parsed.getTime())) return e.json(400, { error: 'Data de validade inválida.' })
+      rec.set('expires_at', parsed.toISOString().replace('T', ' ').slice(0, 19) + '.000Z')
+    } else {
+      rec.set('expires_at', '')
+    }
+    $app.save(rec)
+    return e.json(200, { ok: true })
+  },
+  $apis.requireAuth(),
+)
+
+routerAdd(
   'POST',
   '/backend/v1/hub/api-keys/{id}/revoke',
   (e) => {
