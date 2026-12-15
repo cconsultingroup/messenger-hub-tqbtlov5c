@@ -9,17 +9,14 @@ import { DashboardPage } from './DashboardPage'
 import { ContactsPage } from './ContactsPage'
 import { TagsPage } from './TagsPage'
 import { ListsPage } from './ListsPage'
+import { PlaceholderPage } from './PlaceholderPage'
 import { SettingsPage } from './SettingsPage'
 import { ApiMcpPage } from './ApiMcpPage'
 import { ConnectionsPage } from './ConnectionsPage'
 import { InboxPage } from './InboxPage'
-import { PlaceholderPage } from './PlaceholderPage'
+import { CampaignsPage } from './CampaignsPage'
 
 const PLACEHOLDERS: Partial<Record<PageKey, { title: string; description: string }>> = {
-  campaigns: {
-    title: 'Campanhas',
-    description: 'Disparos para listas com modelos aprovados e acompanhamento de entrega.',
-  },
   schedules: {
     title: 'Agendamentos',
     description: 'Envios programados de mensagens e campanhas, no fuso de Recife.',
@@ -65,6 +62,8 @@ export function HubApp({ user, onLogout }: { user: HubUser; onLogout: () => void
         return <TagsPage data={data} reload={reload} onViewContacts={viewTagContacts} />
       case 'lists':
         return <ListsPage data={data} reload={reload} />
+      case 'campaigns':
+        return <CampaignsPage data={data} />
       case 'api':
         return <ApiMcpPage workspaceId={data.workspace.id} />
       case 'connections':
