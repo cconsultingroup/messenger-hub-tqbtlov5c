@@ -4,22 +4,24 @@
 // JSVM: TODA a lógica fica inline nos callbacks de rota — nada de nível superior
 // é referenciado dentro deles (pool de execução separado do PocketBase).
 
-onOptionsRequest((e) => {
-  e.response.headers.set('Access-Control-Allow-Origin', '*')
-  e.response.headers.set('Access-Control-Allow-Methods', 'POST, GET, DELETE, OPTIONS')
-  e.response.headers.set(
-    'Access-Control-Allow-Headers',
-    'Authorization, Content-Type, Mcp-Session-Id, MCP-Protocol-Version, Accept, Idempotency-Key',
-  )
-  e.response.headers.set('Access-Control-Expose-Headers', 'Mcp-Session-Id')
-  e.response.headers.set('Access-Control-Max-Age', '86400')
+routerAdd('OPTIONS', '/backend/v1/api/mcp', (e) => {
+  e.response.header().set('Access-Control-Allow-Origin', '*')
+  e.response.header().set('Access-Control-Allow-Methods', 'POST, GET, DELETE, OPTIONS')
+  e.response
+    .header()
+    .set(
+      'Access-Control-Allow-Headers',
+      'Authorization, Content-Type, Mcp-Session-Id, MCP-Protocol-Version, Accept, Idempotency-Key',
+    )
+  e.response.header().set('Access-Control-Expose-Headers', 'Mcp-Session-Id')
+  e.response.header().set('Access-Control-Max-Age', '86400')
   return e.json(204, null)
-}, '/backend/v1/api/mcp')
+})
 
 routerAdd('OPTIONS', '/backend/v1/.well-known/{path}', (e) => {
-  e.response.headers.set('Access-Control-Allow-Origin', '*')
-  e.response.headers.set('Access-Control-Allow-Methods', 'GET, OPTIONS')
-  e.response.headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+  e.response.header().set('Access-Control-Allow-Origin', '*')
+  e.response.header().set('Access-Control-Allow-Methods', 'GET, OPTIONS')
+  e.response.header().set('Access-Control-Allow-Headers', 'Authorization, Content-Type')
   return e.json(204, null)
 })
 
@@ -67,27 +69,54 @@ routerAdd('GET', '/backend/v1/.well-known/oauth-authorization-server', (e) => {
 })
 
 routerAdd('DELETE', '/backend/v1/api/mcp', (e) => {
-  e.response.headers.set('MCP-Protocol-Version', '2025-06-18')
-  e.response.headers.set('Access-Control-Allow-Origin', '*')
-  e.response.headers.set('Access-Control-Expose-Headers', 'Mcp-Session-Id')
+  e.response.header().set('MCP-Protocol-Version', '2025-06-18')
+  e.response.header().set('Access-Control-Allow-Origin', '*')
+  e.response.header().set('Access-Control-Expose-Headers', 'Mcp-Session-Id')
   return e.json(200, { encerrada: true })
 })
 
 routerAdd('GET', '/backend/v1/api/mcp', (e) => {
-  e.response.headers.set('MCP-Protocol-Version', '2025-06-18')
-  e.response.headers.set('Access-Control-Allow-Origin', '*')
-  e.response.headers.set('Access-Control-Expose-Headers', 'Mcp-Session-Id')
+  e.response.header().set('MCP-Protocol-Version', '2025-06-18')
+  e.response.header().set('Access-Control-Allow-Origin', '*')
+  e.response.header().set('Access-Control-Expose-Headers', 'Mcp-Session-Id')
   return e.json(405, { error: 'Push de mensagens iniciadas pelo servidor não é suportado.' })
 })
 
 routerAdd('POST', '/backend/v1/api/mcp', (e) => {
   const started = new Date().getTime()
-  e.response.headers.set('MCP-Protocol-Version', '2025-06-18')
-  e.response.headers.set('Access-Control-Allow-Origin', '*')
-  e.response.headers.set('Access-Control-Expose-Headers', 'Mcp-Session-Id')
+  e.response.header().set('MCP-Protocol-Version', '2025-06-18')
+  e.response.header().set('Access-Control-Allow-Origin', '*')
+  e.response.header().set('Access-Control-Expose-Headers', 'Mcp-Session-Id')
 
   // ---- corpo / parse ----
-  const raw = String(e.request.body() || '')
+  let msg = null
+  try {
+    msg = e.requestInfo().body
+  } catch (_) {
+    msg = null
+  }
+  if (msg && typeof msg === 'string') {
+    try {
+      msg = JSON.parse(msg)
+    } catch (_) {
+      msg = null
+    }
+  }
+  if (!msg || typeof msg !== 'object') {
+    // fallback: corpo cru (cliente sem Content-Type JSON, p.ex.)
+    try {
+      msg = JSON.parse(String(toString(e.request.body) || 'null'))
+    } catch (_) {
+      msg = null
+    }
+  }
+  const raw = (() => {
+    try {
+      return JSON.stringify(msg || {})
+    } catch (_) {
+      return ''
+    }
+  })()
   if (raw.length > 1048576) {
     return e.json(413, {
       jsonrpc: '2.0',
@@ -95,10 +124,7 @@ routerAdd('POST', '/backend/v1/api/mcp', (e) => {
       error: { code: -32600, message: 'Payload maior que 1 MB.' },
     })
   }
-  let msg = null
-  try {
-    msg = JSON.parse(raw || 'null')
-  } catch (_) {
+  if (!msg || typeof msg !== 'object') {
     return e.json(400, {
       jsonrpc: '2.0',
       id: null,
@@ -148,10 +174,12 @@ routerAdd('POST', '/backend/v1/api/mcp', (e) => {
   const auth = String(e.request.header.get('authorization') || '')
   const token = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : ''
   if (!token) {
-    e.response.headers.set(
-      'WWW-Authenticate',
-      'Bearer resource_metadata="https://messenger-hub-54348.shrd01.internal.goskip.dev/.well-known/oauth-protected-resource"',
-    )
+    e.response
+      .header()
+      .set(
+        'WWW-Authenticate',
+        'Bearer resource_metadata="https://messenger-hub-54348.shrd01.internal.goskip.dev/.well-known/oauth-protected-resource"',
+      )
     return e.json(401, { error: 'Autorização ausente. Envie Authorization: Bearer mh_live_…' })
   }
   let keyRec = null
@@ -161,18 +189,22 @@ routerAdd('POST', '/backend/v1/api/mcp', (e) => {
     keyRec = null
   }
   if (!keyRec || keyRec.getString('revoked_at') !== '') {
-    e.response.headers.set(
-      'WWW-Authenticate',
-      'Bearer resource_metadata="https://messenger-hub-54348.shrd01.internal.goskip.dev/.well-known/oauth-protected-resource"',
-    )
+    e.response
+      .header()
+      .set(
+        'WWW-Authenticate',
+        'Bearer resource_metadata="https://messenger-hub-54348.shrd01.internal.goskip.dev/.well-known/oauth-protected-resource"',
+      )
     return e.json(401, { error: 'Chave inválida, revogada ou expirada.' })
   }
   const expiresAt = keyRec.getString('expires_at')
   if (expiresAt && new Date(expiresAt).getTime() < Date.now()) {
-    e.response.headers.set(
-      'WWW-Authenticate',
-      'Bearer resource_metadata="https://messenger-hub-54348.shrd01.internal.goskip.dev/.well-known/oauth-protected-resource"',
-    )
+    e.response
+      .header()
+      .set(
+        'WWW-Authenticate',
+        'Bearer resource_metadata="https://messenger-hub-54348.shrd01.internal.goskip.dev/.well-known/oauth-protected-resource"',
+      )
     return e.json(401, { error: 'Chave expirada.' })
   }
   const wsId = keyRec.getString('workspace')
@@ -581,14 +613,26 @@ routerAdd('POST', '/backend/v1/api/mcp', (e) => {
           const limit = Math.min(Math.max(Number(args.limit || 25), 1), 100)
           const cursor = String(args.cursor || '')
           const busca = String(args.busca || '').trim()
-          const status = String(args.status || 'ativo')
           const filtros = []
           if (busca) filtros.push('(name ~ {:b} || phone ~ {:b} || email ~ {:b})')
-          if (status === 'ativo') filtros.push('archived = false')
-          else if (status === 'arquivado') filtros.push('archived = true')
           if (args.criado_de) filtros.push('created >= {:de}')
           if (args.criado_ate) filtros.push('created <= {:ate}')
-          let listFilter = filtros.join(' && ')
+          if (args.opt_in !== undefined) filtros.push('opt_in = {:oi}')
+          const listFilter = filtros.join(' && ')
+          const bind = {}
+          if (busca) bind.b = busca
+          if (args.criado_de) bind.de = args.criado_de
+          if (args.criado_ate) bind.ate = args.criado_ate
+          if (args.opt_in !== undefined) bind.oi = Boolean(args.opt_in)
+
+          const fetchPage = function (filter, lastKey) {
+            const f = lastKey
+              ? (filter ? filter + ' && ' : '') + "created < '" + lastKey + "'"
+              : filter
+            return $app.findRecordsByFilter('contacts', f, '-created', limit + 1, 0, bind)
+          }
+
+          let rows = []
           if (args.lista_id) {
             const ms = $app.findRecordsByFilter('list_members', 'list = {:l}', 'id', 0, 0, {
               l: String(args.lista_id),
@@ -597,77 +641,27 @@ routerAdd('POST', '/backend/v1/api/mcp', (e) => {
               return m.getString('contact')
             })
             if (!ids.length) return { itens: [], next_cursor: null, total: 0 }
-            listFilter = (listFilter ? listFilter + ' && ' : '') + 'id ?= {:ids}'
-            // paginação simples: ordena por created desc
-            let rows = []
-            try {
-              const bind = {}
-              if (busca) bind.b = busca
-              if (args.criado_de) bind.de = args.criado_de
-              if (args.criado_ate) bind.ate = args.criado_ate
-              bind.ids = ids
-              rows = $app.findRecordsByFilter(
-                'contacts',
-                listFilter,
-                '-created',
-                limit + 1,
-                0,
-                bind,
-              )
-            } catch (err1) {
-              rows = $app.findRecordsByFilter(
-                'contacts',
-                'archived = false',
-                '-created',
-                limit + 1,
-                0,
-                {},
-              )
-            }
-            const slice = rows.slice(0, limit)
-            return {
-              itens: slice.map(function (r) {
-                return {
-                  id: r.id,
-                  nome: r.getString('name'),
-                  telefone: r.getString('phone'),
-                  email: r.getString('email'),
-                }
-              }),
-              next_cursor: rows.length > limit ? slice[slice.length - 1].id : null,
-              total: rows.length,
-            }
+            const baseFilter = (listFilter ? listFilter + ' && ' : '') + 'id ?= {:ids}'
+            bind.ids = ids
+            rows = fetchPage(baseFilter, cursor)
+          } else {
+            rows = fetchPage(listFilter, cursor)
           }
-          // caminho sem lista_id
-          const bind = {}
-          if (busca) bind.b = busca
-          if (args.criado_de) bind.de = args.criado_de
-          if (args.criado_ate) bind.ate = args.criado_ate
-          let rows = []
-          try {
-            rows = $app.findRecordsByFilter('contacts', listFilter, '-created', limit + 1, 0, bind)
-          } catch (err2) {
-            rows = $app.findRecordsByFilter(
-              'contacts',
-              'archived = false',
-              '-created',
-              limit + 1,
-              0,
-              {},
-            )
-          }
-          const slice2 = rows.slice(0, limit)
+          const slice = rows.slice(0, limit)
           return {
-            itens: slice2.map(function (r) {
+            itens: slice.map(function (r) {
               return {
                 id: r.id,
                 nome: r.getString('name'),
                 telefone: r.getString('phone'),
                 email: r.getString('email'),
+                empresa: r.getString('company'),
+                opt_in: r.getBool('opt_in'),
+                criado_em: r.getString('created'),
               }
             }),
-            next_cursor: rows.length > limit ? slice2[slice2.length - 1].id : null,
-            total: rows.length,
+            next_cursor: rows.length > limit ? slice[slice.length - 1].id : null,
+            total: slice.length,
           }
         }
 
@@ -711,7 +705,8 @@ routerAdd('POST', '/backend/v1/api/mcp', (e) => {
               email: rec.getString('email'),
               empresa: rec.getString('company'),
               opt_in: rec.getBool('opt_in'),
-              arquivado: rec.getBool('archived'),
+              documento: rec.getString('document'),
+              origem: rec.getString('source'),
               criado_em: rec.getString('created'),
               etiquetas: tags,
               listas: listas,
@@ -764,12 +759,127 @@ routerAdd('POST', '/backend/v1/api/mcp', (e) => {
           return { itens: itens }
         }
 
-        if (name === 'listar_conversas' || name === 'obter_conversa') {
-          // A inbox ainda não foi implementada (fase 3 do Hub); retorna vazio honesto.
+        if (name === 'listar_conversas') {
+          const limit = Math.min(Math.max(Number(args.limit || 25), 1), 100)
+          const cursor = String(args.cursor || '')
+          const statusF = String(args.status || '')
+          const filtros = []
+          if (statusF) filtros.push('status = {:st}')
+          const baseFilter = filtros.join(' && ')
+          const bind = {}
+          if (statusF) bind.st = statusF
+          let rows = []
+          try {
+            rows = $app.findRecordsByFilter(
+              'conversations',
+              cursor
+                ? (baseFilter ? baseFilter + ' && ' : '') + "created < '" + cursor + "'"
+                : baseFilter,
+              '-last_message_at',
+              limit + 1,
+              0,
+              bind,
+            )
+          } catch (_) {
+            rows = []
+          }
+          const slice = rows.slice(0, limit)
+          const itens = []
+          for (const c of slice) {
+            let contactName = ''
+            let contactPhone = ''
+            let contactCompany = ''
+            let contactOptIn = true
+            try {
+              const ct = $app.findRecordById('contacts', c.getString('contact'))
+              contactName = ct.getString('name')
+              contactPhone = ct.getString('phone')
+              contactCompany = ct.getString('company')
+              contactOptIn = ct.getBool('opt_in')
+            } catch (_) {}
+            let instanceName = ''
+            try {
+              instanceName = $app
+                .findRecordById('instances', c.getString('instance'))
+                .getString('name')
+            } catch (_) {}
+            let assigneeName = ''
+            try {
+              assigneeName = $app.findRecordById('users', c.getString('assignee')).getString('name')
+            } catch (_) {}
+            itens.push({
+              id: c.id,
+              status: c.getString('status'),
+              contato: {
+                id: c.getString('contact'),
+                nome: contactName,
+                telefone: contactPhone,
+                empresa: contactCompany,
+                opt_in: contactOptIn,
+              },
+              instancia: instanceName,
+              responsavel: assigneeName,
+              ultima_mensagem: c.getString('last_message_preview'),
+              ultima_mensagem_em: c.getString('last_message_at') || null,
+              ultima_mensagem_do_cliente: c.getBool('last_message_from_customer'),
+              nao_lidas: c.getInt('unread'),
+              criada_em: c.getString('created'),
+            })
+          }
           return {
-            itens: [],
-            next_cursor: null,
-            observacao: 'A inbox chega na próxima fase do Hub.',
+            itens: itens,
+            next_cursor: rows.length > limit ? slice[slice.length - 1].id : null,
+          }
+        }
+
+        if (name === 'obter_conversa') {
+          let conv = null
+          try {
+            conv = $app.findRecordById('conversations', String(args.conversa_id || ''))
+          } catch (_) {}
+          if (!conv) return { erro: 'Conversa não encontrada.' }
+          const msgRows = $app.findRecordsByFilter(
+            'messages',
+            "conversation = '" + conv.id + "'",
+            '-created',
+            50,
+            0,
+            {},
+          )
+          const noteRows = $app.findRecordsByFilter(
+            'internal_notes',
+            "conversation = '" + conv.id + "'",
+            '-created',
+            50,
+            0,
+            {},
+          )
+          const msgs = msgRows.map(function (m) {
+            return {
+              id: m.id,
+              direcao: m.getString('direction'),
+              tipo: m.getString('kind'),
+              texto: m.getString('body'),
+              status: m.getString('status'),
+              enviada_em: m.getString('sent_at') || m.getString('created'),
+            }
+          })
+          const notes = noteRows.map(function (n) {
+            return {
+              id: n.id,
+              texto: n.getString('body'),
+              autor: n.getString('author_name'),
+              criada_em: n.getString('created'),
+            }
+          })
+          return {
+            conversa: {
+              id: conv.id,
+              status: conv.getString('status'),
+              nao_lidas: conv.getInt('unread'),
+            },
+            mensagens: msgs,
+            notas_internas: notes,
           }
         }
 
@@ -790,7 +900,67 @@ routerAdd('POST', '/backend/v1/api/mcp', (e) => {
         }
 
         if (name === 'listar_campanhas') {
-          return { itens: [], observacao: 'Campanhas chegam na próxima fase do Hub.' }
+          const limit = Math.min(Math.max(Number(args.limit || 25), 1), 100)
+          const statusF = String(args.status || '')
+          const bindF = {}
+          if (statusF) bindF.st = statusF
+          let rows = []
+          try {
+            rows = $app.findRecordsByFilter(
+              'campaigns',
+              statusF ? 'status = {:st}' : '',
+              '-created',
+              limit,
+              0,
+              bindF,
+            )
+          } catch (_) {
+            rows = []
+          }
+          const itens = []
+          for (const c of rows) {
+            const totals = { total: 0, pendente: 0, enviado: 0, falha: 0, opt_out: 0 }
+            try {
+              const recs = $app.findRecordsByFilter(
+                'campaign_recipients',
+                "campaign = '" + c.id + "'",
+                '',
+                0,
+                0,
+                {},
+              )
+              for (const r of recs) {
+                totals.total++
+                const s = r.getString('status')
+                if (totals[s] !== undefined) totals[s]++
+              }
+            } catch (_) {}
+            let instanceName = ''
+            try {
+              instanceName = $app
+                .findRecordById('instances', c.getString('instance'))
+                .getString('name')
+            } catch (_) {}
+            itens.push({
+              id: c.id,
+              nome: c.getString('name'),
+              status: c.getString('status'),
+              publico: { tipo: c.getString('audience_type'), ref: c.getString('audience_ref') },
+              instancia: instanceName,
+              janela: {
+                inicio: c.getString('window_start'),
+                fim: c.getString('window_end'),
+                dias: c.getString('window_days'),
+              },
+              variacoes: c.get('message_variations'),
+              agendada_para: c.getString('scheduled_at') || null,
+              iniciada_em: c.getString('started_at') || null,
+              concluida_em: c.getString('finished_at') || null,
+              criada_em: c.getString('created'),
+              totais: totals,
+            })
+          }
+          return { itens: itens }
         }
 
         if (name === 'estatisticas_mensagens') {
@@ -1046,19 +1216,35 @@ routerAdd('POST', '/backend/v1/api/mcp', (e) => {
             if (isNaN(quando.getTime()) || quando.getTime() < Date.now()) {
               return { erro: 'enviar_em precisa ser uma data/hora futura (ISO).' }
             }
-            // Agendamento persistido como rascunho na coleção de campanhas (fase 3 entrega o worker).
+            // Schema 0024: a mensagem única é uma campanha de público 1 contato.
+            // Sem worker de envio nesta fase — o disparo segue pela interface.
+            let wsId2 = ''
+            try {
+              wsId2 = $app.findFirstRecordByFilter('hub_organizations', 'id != ""', '', 1, 0, {})[0]
+                .id
+            } catch (_) {}
             const camp = new Record($app.findCollectionByNameOrId('campaigns'))
+            if (wsId2) camp.set('workspace', wsId2)
             camp.set('name', 'Agendamento única — ' + contato.getString('name'))
-            camp.set('status', 'RASCUNHO')
-            camp.set('template', texto)
-            camp.set('scheduled_for', quando.toISOString())
             camp.set('instance', instancia.id)
-            camp.set('single_contact', contato.id)
+            camp.set('audience_type', 'static_list')
+            camp.set('audience_ref', contato.id)
+            camp.set('message_variations', [texto])
+            camp.set('window_start', '08:00')
+            camp.set('window_end', '20:00')
+            camp.set('window_days', ['seg', 'ter', 'qua', 'qui', 'sex'])
+            camp.set('delay_min_seconds', 5)
+            camp.set('delay_max_seconds', 15)
+            camp.set('daily_limit_per_instance', 100)
+            camp.set('timezone', 'America/Sao_Paulo')
+            camp.set('status', 'rascunho')
+            camp.set('scheduled_at', quando.toISOString().replace('T', ' ').slice(0, 19) + '.000Z')
             $app.save(camp)
             return {
               agendado: true,
               campanha_id: camp.id,
-              observacao: 'Mensagem única registrada; o worker de envio chega na fase 3.',
+              observacao:
+                'Mensagem única registrada como campanha em rascunho; o disparo acontece pela interface.',
             }
           }
           const dryRun = Boolean(args.dry_run)
@@ -1109,20 +1295,58 @@ routerAdd('POST', '/backend/v1/api/mcp', (e) => {
           } catch (_) {}
           if (!instancia) return { erro: 'Instância não encontrada.' }
           const camp = new Record($app.findCollectionByNameOrId('campaigns'))
+          let wsId3 = ''
+          try {
+            wsId3 = $app.findFirstRecordByFilter('hub_organizations', 'id != ""', '', 1, 0, {})[0]
+              .id
+          } catch (_) {}
+          if (wsId3) camp.set('workspace', wsId3)
           camp.set('name', nome)
-          camp.set('status', 'RASCUNHO')
-          camp.set('template', String(args.template || ''))
           camp.set('instance', instancia.id)
-          if (targetKind === 'lista') camp.set('list', target.id)
-          else camp.set('tag_filter', target.id)
-          if (args.agendado_para) camp.set('scheduled_for', String(args.agendado_para))
-          camp.set('interval_seconds', Math.max(Number(args.intervalo_segundos || 8), 1))
+          if (targetKind === 'lista') {
+            camp.set('audience_type', 'static_list')
+            camp.set('audience_ref', target.id)
+          } else {
+            camp.set('audience_type', 'tag')
+            camp.set('audience_ref', target.id)
+          }
+          const variations = String(args.template || args.texto || '')
+            .split('\n---\n')
+            .map(function (s) {
+              return s.trim()
+            })
+            .filter(Boolean)
+          camp.set('message_variations', variations.length ? variations : [''])
+          camp.set('window_start', String(args.janela_inicio || '08:00'))
+          camp.set('window_end', String(args.janela_fim || '20:00'))
+          camp.set(
+            'window_days',
+            args.janela_dias && args.janela_dias.length
+              ? args.janela_dias
+              : ['seg', 'ter', 'qua', 'qui', 'sex'],
+          )
+          camp.set(
+            'delay_min_seconds',
+            Math.max(Number(args.intervalo_segundos_min || args.intervalo_segundos || 5), 1),
+          )
+          camp.set(
+            'delay_max_seconds',
+            Math.max(Number(args.intervalo_segundos_max || args.intervalo_segundos || 15), 1),
+          )
+          camp.set('daily_limit_per_instance', Math.max(Number(args.limite_diario || 200), 1))
+          camp.set('timezone', 'America/Sao_Paulo')
+          camp.set('status', 'rascunho')
+          if (args.agendado_para) {
+            const q2 = new Date(String(args.agendado_para))
+            if (!isNaN(q2.getTime())) {
+              camp.set('scheduled_at', q2.toISOString().replace('T', ' ').slice(0, 19) + '.000Z')
+            }
+          }
           $app.save(camp)
           return {
-            campanha: { id: camp.id, nome: nome, status: 'RASCUNHO', publico: targetKind },
-            link: 'https://messenger-hub-54348.shrd01.internal.goskip.dev/campanhas?id=' + camp.id,
+            campanha: { id: camp.id, nome: nome, status: 'rascunho', publico: targetKind },
             observacao:
-              'Campanha criada em RASCUNHO. O disparo só acontece pela interface, por ação humana.',
+              'Campanha criada em rascunho (status "rascunho"). O disparo só acontece pela interface, por ação humana.',
           }
         }
 
@@ -1139,7 +1363,7 @@ routerAdd('POST', '/backend/v1/api/mcp', (e) => {
       audit.set('tool_name', name)
       audit.set('parametros', { args: args, duracao_ms: dur })
       audit.set('resultado', out && out.erro ? 'erro' : 'ok')
-      audit.set('ip', String(e.request.remoteAddr() || ''))
+      audit.set('ip', String(e.remoteIP() || ''))
       audit.set('duracao_ms', dur)
       $app.save(audit)
     } catch (_) {}
