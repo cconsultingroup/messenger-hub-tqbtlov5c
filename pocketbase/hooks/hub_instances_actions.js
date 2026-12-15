@@ -14,6 +14,10 @@
 // "configurado/não configurado" — nunca em texto puro. A API Key que o Evolution
 // exige no header vem de EVOLUTION_API_KEY_<id> (definida no painel), quando existir.
 //
+// A coleção "instances" NÃO tem campo de organização (o filtro antigo por
+// "organization" estourava 500 em toda listagem). A lista é global para usuários
+// autenticados; só a CRIAÇÃO exige membership owner/admin.
+//
 // SIMULAÇÃO: sem Base URL/API Key salvas, o ciclo do QR é simulado no servidor
 // (pareando → conectado em ~9 s) para demonstração sem servidor Evolution real.
 // Com credenciais reais, consulta /instance/connectionState/{name} do Evolution.
@@ -28,21 +32,13 @@ routerAdd(
   (e) => {
     if (!e.auth || e.auth.collection().name !== 'users')
       return e.json(403, { error: 'Acesso negado.' })
-    const memberships = $app.findRecordsByFilter('hub_memberships', 'user = {:uid}', '', 100, 0, {
-      uid: e.auth.id,
-    })
-    if (!memberships.length) return e.json(200, { items: [] })
-    const filter = memberships
-      .map((m) => 'organization = "' + m.getString('organization') + '"')
-      .join(' || ')
-    const rows = $app.findRecordsByFilter('instances', filter, '-created', 200, 0, {})
+    const rows = $app.findRecordsByFilter('instances', '', '-created', 200, 0, {})
     const items = rows.map((r) => ({
       id: r.id,
       name: r.getString('name'),
       provider: r.getString('provider'),
       status: r.getString('status'),
       phone: r.getString('phone'),
-      organization: r.getString('organization'),
       last_checked_at: r.getString('last_checked_at') || null,
       last_event_at: r.getString('last_event_at') || null,
       phone_number_id_set: !!r.getString('phone_number_id'),
@@ -72,17 +68,28 @@ routerAdd(
     if (!['cloud_api', 'evolution_api'].includes(provider))
       return e.json(400, { error: 'Escolha o provedor: Cloud API ou Evolution API.' })
     const orgId = String(body.organization || '')
-    const rows = $app.findRecordsByFilter(
-      'hub_memberships',
-      'organization = {:org} && user = {:uid}',
-      '',
-      1,
-      0,
-      { org: orgId, uid: e.auth.id },
-    )
-    const role = rows.length ? rows[0].getString('role') : ''
+    let role = ''
+    try {
+      const rows = $app.findRecordsByFilter(
+        'hub_memberships',
+        'organization = {:org} && user = {:uid}',
+        '',
+        1,
+        0,
+        { org: orgId, uid: e.auth.id },
+      )
+      if (rows.length) role = rows[0].getString('role')
+    } catch (_) {}
     if (!['owner', 'admin'].includes(role))
       return e.json(403, { error: 'Acesso negado — só owner/admin criam instâncias.' })
+    // instance_events.exige "organization"; as instâncias em si não têm organização.
+    const resolveOrgId = function () {
+      try {
+        const orgRows = $app.findRecordsByFilter('hub_organizations', '', 'created', 1, 0, {})
+        if (orgRows.length) return orgRows[0].id
+      } catch (_) {}
+      return ''
+    }
     try {
       $app.findFirstRecordByData('instances', 'name', name)
       return e.json(400, { error: 'Já existe uma instância com esse nome.' })
@@ -92,7 +99,6 @@ routerAdd(
     rec.set('name', name)
     rec.set('provider', provider)
     rec.set('status', 'disconnected')
-    rec.set('organization', orgId)
     rec.set('phone', String(body.phone || '').trim())
     if (provider === 'cloud_api') {
       rec.set('phone_number_id', String(body.phone_number_id || '').trim())
@@ -112,7 +118,7 @@ routerAdd(
     $app.save(rec)
     const ev = new Record($app.findCollectionByNameOrId('instance_events'))
     ev.set('instance', rec.id)
-    ev.set('organization', orgId)
+    ev.set('organization', resolveOrgId())
     ev.set('kind', 'info')
     ev.set('message', 'Instância criada via tela Conexões.')
     ev.set('actor_id', e.auth.id)
@@ -135,15 +141,6 @@ routerAdd(
     } catch (_) {
       return e.json(404, { error: 'Instância não encontrada.' })
     }
-    const member = $app.findRecordsByFilter(
-      'hub_memberships',
-      'organization = {:org} && user = {:uid}',
-      '',
-      1,
-      0,
-      { org: rec.getString('organization'), uid: e.auth.id },
-    )
-    if (!member.length) return e.json(403, { error: 'Acesso negado.' })
     rec.set('last_checked_at', new Date().toISOString().replace('T', ' ').slice(0, 19) + '.000Z')
     $app.save(rec)
     return e.json(200, {
@@ -169,24 +166,24 @@ routerAdd(
     } catch (_) {
       return e.json(404, { error: 'Instância não encontrada.' })
     }
-    const member = $app.findRecordsByFilter(
-      'hub_memberships',
-      'organization = {:org} && user = {:uid}',
-      '',
-      1,
-      0,
-      { org: rec.getString('organization'), uid: e.auth.id },
-    )
-    if (!member.length) return e.json(403, { error: 'Acesso negado.' })
+    // A coleção "instances" não tem organização: já autenticado, o usuário enxerga
+    // e opera qualquer instância (mesmo modelo da listagem e do MCP).
     if (rec.getString('provider') !== 'evolution_api')
       return e.json(400, { error: 'Cloud API não usa QR Code.' })
     if (rec.getString('status') === 'connected')
       return e.json(200, { state: 'connected', qr: null, simulated: false })
 
+    const resolveOrgId = function () {
+      try {
+        const orgRows = $app.findRecordsByFilter('hub_organizations', '', 'created', 1, 0, {})
+        if (orgRows.length) return orgRows[0].id
+      } catch (_) {}
+      return ''
+    }
     const logEv = (kind, message) => {
       const ev = new Record($app.findCollectionByNameOrId('instance_events'))
       ev.set('instance', rec.id)
-      ev.set('organization', rec.getString('organization'))
+      ev.set('organization', resolveOrgId())
       ev.set('kind', kind)
       ev.set('message', message)
       ev.set('actor_id', e.auth.id)
@@ -288,23 +285,23 @@ routerAdd(
     } catch (_) {
       return e.json(404, { error: 'Instância não encontrada.' })
     }
-    const member = $app.findRecordsByFilter(
-      'hub_memberships',
-      'organization = {:org} && user = {:uid}',
-      '',
-      1,
-      0,
-      { org: rec.getString('organization'), uid: e.auth.id },
-    )
-    if (!member.length) return e.json(403, { error: 'Acesso negado.' })
+    // A coleção "instances" não tem organização: já autenticado, o usuário opera
+    // qualquer instância (mesmo modelo da listagem e do MCP).
     rec.set('pairing_since', '')
     const nowIso = new Date().toISOString().replace('T', ' ').slice(0, 19) + '.000Z'
     const provider = rec.getString('provider')
 
+    const resolveOrgId = function () {
+      try {
+        const orgRows = $app.findRecordsByFilter('hub_organizations', '', 'created', 1, 0, {})
+        if (orgRows.length) return orgRows[0].id
+      } catch (_) {}
+      return ''
+    }
     const logEv = (kind, message) => {
       const ev = new Record($app.findCollectionByNameOrId('instance_events'))
       ev.set('instance', rec.id)
-      ev.set('organization', rec.getString('organization'))
+      ev.set('organization', resolveOrgId())
       ev.set('kind', kind)
       ev.set('message', message)
       ev.set('actor_id', e.auth.id)
@@ -344,22 +341,22 @@ routerAdd(
     } catch (_) {
       return e.json(404, { error: 'Instância não encontrada.' })
     }
-    const member = $app.findRecordsByFilter(
-      'hub_memberships',
-      'organization = {:org} && user = {:uid}',
-      '',
-      1,
-      0,
-      { org: rec.getString('organization'), uid: e.auth.id },
-    )
-    if (!member.length) return e.json(403, { error: 'Acesso negado.' })
+    // A coleção "instances" não tem organização: já autenticado, o usuário opera
+    // qualquer instância (mesmo modelo da listagem e do MCP).
+    const resolveOrgId = function () {
+      try {
+        const orgRows = $app.findRecordsByFilter('hub_organizations', '', 'created', 1, 0, {})
+        if (orgRows.length) return orgRows[0].id
+      } catch (_) {}
+      return ''
+    }
     rec.set('pairing_since', '')
     rec.set('status', 'disconnected')
     rec.set('last_checked_at', new Date().toISOString().replace('T', ' ').slice(0, 19) + '.000Z')
     $app.save(rec)
     const ev = new Record($app.findCollectionByNameOrId('instance_events'))
     ev.set('instance', rec.id)
-    ev.set('organization', rec.getString('organization'))
+    ev.set('organization', resolveOrgId())
     ev.set('kind', 'disconnected')
     ev.set('message', 'Instância desconectada pelo usuário.')
     ev.set('actor_id', e.auth.id)
@@ -381,15 +378,15 @@ routerAdd(
     } catch (_) {
       return e.json(404, { error: 'Instância não encontrada.' })
     }
-    const member = $app.findRecordsByFilter(
-      'hub_memberships',
-      'organization = {:org} && user = {:uid}',
-      '',
-      1,
-      0,
-      { org: rec.getString('organization'), uid: e.auth.id },
-    )
-    if (!member.length) return e.json(403, { error: 'Acesso negado.' })
+    // A coleção "instances" não tem organização: já autenticado, o usuário opera
+    // qualquer instância (mesmo modelo da listagem e do MCP).
+    const resolveOrgId = function () {
+      try {
+        const orgRows = $app.findRecordsByFilter('hub_organizations', '', 'created', 1, 0, {})
+        if (orgRows.length) return orgRows[0].id
+      } catch (_) {}
+      return ''
+    }
     rec.set('pairing_since', '')
     const wasConnected = rec.getString('status') === 'connected'
     if (
@@ -413,7 +410,7 @@ routerAdd(
       } catch (err) {
         const evErr = new Record($app.findCollectionByNameOrId('instance_events'))
         evErr.set('instance', rec.id)
-        evErr.set('organization', rec.getString('organization'))
+        evErr.set('organization', resolveOrgId())
         evErr.set('kind', 'error')
         evErr.set('message', 'Falha ao reiniciar na Evolution API: ' + err.message)
         evErr.set('actor_id', e.auth.id)
@@ -428,7 +425,7 @@ routerAdd(
     $app.save(rec)
     const ev = new Record($app.findCollectionByNameOrId('instance_events'))
     ev.set('instance', rec.id)
-    ev.set('organization', rec.getString('organization'))
+    ev.set('organization', resolveOrgId())
     ev.set('kind', 'info')
     ev.set(
       'message',
@@ -455,15 +452,15 @@ routerAdd(
     } catch (_) {
       return e.json(404, { error: 'Instância não encontrada.' })
     }
-    const member = $app.findRecordsByFilter(
-      'hub_memberships',
-      'organization = {:org} && user = {:uid}',
-      '',
-      1,
-      0,
-      { org: rec.getString('organization'), uid: e.auth.id },
-    )
-    if (!member.length) return e.json(403, { error: 'Acesso negado.' })
+    // A coleção "instances" não tem organização: já autenticado, o usuário opera
+    // qualquer instância (mesmo modelo da listagem e do MCP).
+    const resolveOrgId = function () {
+      try {
+        const orgRows = $app.findRecordsByFilter('hub_organizations', '', 'created', 1, 0, {})
+        if (orgRows.length) return orgRows[0].id
+      } catch (_) {}
+      return ''
+    }
     const raw = String((e.requestInfo().body || {}).phone || '')
     const digits = raw.replace(/\D/g, '')
     let e164 = ''
@@ -483,7 +480,7 @@ routerAdd(
       // Falha amigável: sem provedor real configurado, nada é enviado.
       const evSkipped = new Record($app.findCollectionByNameOrId('instance_events'))
       evSkipped.set('instance', rec.id)
-      evSkipped.set('organization', rec.getString('organization'))
+      evSkipped.set('organization', resolveOrgId())
       evSkipped.set('kind', 'error')
       evSkipped.set(
         'message',
@@ -526,15 +523,8 @@ routerAdd(
     } catch (_) {
       return e.json(404, { error: 'Instância não encontrada.' })
     }
-    const member = $app.findRecordsByFilter(
-      'hub_memberships',
-      'organization = {:org} && user = {:uid}',
-      '',
-      1,
-      0,
-      { org: rec.getString('organization'), uid: e.auth.id },
-    )
-    if (!member.length) return e.json(403, { error: 'Acesso negado.' })
+    // A coleção "instances" não tem organização: já autenticado, o usuário vê o
+    // log de qualquer instância (mesmo modelo da listagem e do MCP).
     const rows = $app.findRecordsByFilter(
       'instance_events',
       'instance = {:iid}',

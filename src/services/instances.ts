@@ -8,7 +8,6 @@ export interface InstanceRow {
   provider: InstanceProvider
   status: InstanceStatus
   phone: string
-  organization: string
   last_checked_at: string | null
   last_event_at: string | null
   phone_number_id_set: boolean
