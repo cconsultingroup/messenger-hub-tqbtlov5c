@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T18:50:54.270Z",
+  "generatedAt": "2026-12-18T16:02:37.578Z",
   "collections": [
     {
       "name": "users",
@@ -1276,13 +1276,6 @@
           "collectionRef": "contacts"
         },
         {
-          "name": "status",
-          "type": "select",
-          "required": true,
-          "system": false,
-          "selectValues": ["pendente", "enviado", "falha", "opt_out"]
-        },
-        {
           "name": "attempts",
           "type": "number",
           "required": false,
@@ -1325,6 +1318,19 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["pendente", "enviando", "enviado", "falha", "cancelado", "opt_out"]
+        },
+        {
+          "name": "variacao_usada",
+          "type": "number",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
