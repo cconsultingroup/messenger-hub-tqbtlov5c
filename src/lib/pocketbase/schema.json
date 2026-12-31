@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T19:26:58.750Z",
+  "generatedAt": "2026-12-31T19:28:45.322Z",
   "collections": [
     {
       "name": "users",
@@ -29,30 +29,21 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         },
         {
           "name": "profile",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "Admin",
-            "Gestor",
-            "Atendente"
-          ]
+          "selectValues": ["Admin", "Gestor", "Atendente"]
         }
       ],
       "indexes": [
@@ -82,19 +73,14 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
       "indexes": []
@@ -129,31 +115,21 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "owner",
-            "admin",
-            "operator",
-            "viewer"
-          ]
+          "selectValues": ["owner", "admin", "operator", "viewer"]
         },
         {
           "name": "created",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
       "indexes": [
@@ -184,9 +160,7 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "whatsapp"
-          ]
+          "selectValues": ["whatsapp"]
         },
         {
           "name": "label",
@@ -199,34 +173,24 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "disconnected",
-            "needs_attention"
-          ]
+          "selectValues": ["disconnected", "needs_attention"]
         },
         {
           "name": "created",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
-      "indexes": [
-        "CREATE INDEX idx_hub_accounts_org ON hub_channel_accounts (organization, id)"
-      ]
+      "indexes": ["CREATE INDEX idx_hub_accounts_org ON hub_channel_accounts (organization, id)"]
     },
     {
       "name": "hub_audit_events",
@@ -268,10 +232,7 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "success",
-            "denied"
-          ]
+          "selectValues": ["success", "denied"]
         },
         {
           "name": "reason",
@@ -296,19 +257,14 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
       "indexes": [
@@ -361,12 +317,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "manual",
-            "csv",
-            "api",
-            "whatsapp"
-          ]
+          "selectValues": ["manual", "csv", "api", "whatsapp"]
         },
         {
           "name": "owner",
@@ -398,24 +349,17 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
-      "indexes": [
-        "CREATE UNIQUE INDEX idx_contacts_phone ON contacts (phone)"
-      ]
+      "indexes": ["CREATE UNIQUE INDEX idx_contacts_phone ON contacts (phone)"]
     },
     {
       "name": "tags",
@@ -445,24 +389,17 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
-      "indexes": [
-        "CREATE UNIQUE INDEX idx_tags_name ON tags (name)"
-      ]
+      "indexes": ["CREATE UNIQUE INDEX idx_tags_name ON tags (name)"]
     },
     {
       "name": "contact_tags",
@@ -494,14 +431,10 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         }
       ],
-      "indexes": [
-        "CREATE UNIQUE INDEX idx_contact_tags_pair ON contact_tags (contact, tag)"
-      ]
+      "indexes": ["CREATE UNIQUE INDEX idx_contact_tags_pair ON contact_tags (contact, tag)"]
     },
     {
       "name": "lists",
@@ -525,10 +458,7 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "static",
-            "dynamic"
-          ]
+          "selectValues": ["static", "dynamic"]
         },
         {
           "name": "description",
@@ -547,19 +477,14 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
       "indexes": []
@@ -594,14 +519,10 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         }
       ],
-      "indexes": [
-        "CREATE UNIQUE INDEX idx_list_members_pair ON list_members (list, contact)"
-      ]
+      "indexes": ["CREATE UNIQUE INDEX idx_list_members_pair ON list_members (list, contact)"]
     },
     {
       "name": "instances",
@@ -625,21 +546,14 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "cloud_api",
-            "evolution_api"
-          ]
+          "selectValues": ["cloud_api", "evolution_api"]
         },
         {
           "name": "status",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "connected",
-            "disconnected",
-            "needs_attention"
-          ]
+          "selectValues": ["connected", "disconnected", "needs_attention"]
         },
         {
           "name": "phone",
@@ -682,19 +596,14 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         },
         {
           "name": "pairing_since",
@@ -745,14 +654,10 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         }
       ],
-      "indexes": [
-        "CREATE UNIQUE INDEX idx_daily_stats_day ON message_daily_stats (day)"
-      ]
+      "indexes": ["CREATE UNIQUE INDEX idx_daily_stats_day ON message_daily_stats (day)"]
     },
     {
       "name": "api_keys",
@@ -826,19 +731,14 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
       "indexes": [
@@ -899,9 +799,7 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         }
       ],
       "indexes": [
@@ -939,13 +837,7 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "connected",
-            "disconnected",
-            "pairing",
-            "error",
-            "info"
-          ]
+          "selectValues": ["connected", "disconnected", "pairing", "error", "info"]
         },
         {
           "name": "message",
@@ -964,19 +856,14 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
       "indexes": [
@@ -1020,11 +907,7 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "open",
-            "pending",
-            "resolved"
-          ]
+          "selectValues": ["open", "pending", "resolved"]
         },
         {
           "name": "assignee",
@@ -1062,28 +945,21 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "whatsapp"
-          ]
+          "selectValues": ["whatsapp"]
         },
         {
           "name": "created",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
       "indexes": [
@@ -1114,23 +990,14 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "in",
-            "out"
-          ]
+          "selectValues": ["in", "out"]
         },
         {
           "name": "kind",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "text",
-            "image",
-            "document",
-            "audio",
-            "video"
-          ]
+          "selectValues": ["text", "image", "document", "audio", "video"]
         },
         {
           "name": "body",
@@ -1155,10 +1022,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "sent",
-            "failed"
-          ]
+          "selectValues": ["sent", "failed"]
         },
         {
           "name": "simulated",
@@ -1177,9 +1041,7 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "sent_at",
@@ -1188,9 +1050,7 @@
           "system": false
         }
       ],
-      "indexes": [
-        "CREATE INDEX idx_messages_conversation ON messages (conversation, created)"
-      ]
+      "indexes": ["CREATE INDEX idx_messages_conversation ON messages (conversation, created)"]
     },
     {
       "name": "internal_notes",
@@ -1233,9 +1093,7 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         }
       ],
       "indexes": [
@@ -1278,12 +1136,7 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "static_list",
-            "dynamic_list",
-            "tag",
-            "saved_filter"
-          ]
+          "selectValues": ["static_list", "dynamic_list", "tag", "saved_filter"]
         },
         {
           "name": "audience_ref",
@@ -1314,15 +1167,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "seg",
-            "ter",
-            "qua",
-            "qui",
-            "sex",
-            "sab",
-            "dom"
-          ]
+          "selectValues": ["seg", "ter", "qua", "qui", "sex", "sab", "dom"]
         },
         {
           "name": "delay_min_seconds",
@@ -1393,24 +1238,17 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
-      "indexes": [
-        "CREATE INDEX idx_campaigns_workspace_status ON campaigns (workspace, status)"
-      ]
+      "indexes": ["CREATE INDEX idx_campaigns_workspace_status ON campaigns (workspace, status)"]
     },
     {
       "name": "campaign_recipients",
@@ -1472,33 +1310,21 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         },
         {
           "name": "status",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "pendente",
-            "enviando",
-            "enviado",
-            "falha",
-            "cancelado",
-            "opt_out"
-          ]
+          "selectValues": ["pendente", "enviando", "enviado", "falha", "cancelado", "opt_out"]
         },
         {
           "name": "variacao_usada",
@@ -1568,12 +1394,7 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "sent",
-            "delivered",
-            "read",
-            "failed"
-          ]
+          "selectValues": ["sent", "delivered", "read", "failed"]
         },
         {
           "name": "error",
@@ -1604,19 +1425,14 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
       "indexes": [
